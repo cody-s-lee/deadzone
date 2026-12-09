@@ -1,48 +1,91 @@
-# World Edge Dead Zone (0.1.0)
+# World Edge Dead Zone
 
-Factorio 2.0 mod. On finite-size maps (e.g. ribbon worlds) it keeps a band of tiles along the map edges
-completely plain: only the fill tile, no resources, water/lava/other liquid, cliffs, trees/plants, rocks,
-fish, decoratives or enemy spawners/worms. Space Age is supported but not required.
+A Factorio 2.0 mod that keeps a band of plain, buildable land along the edges of finite-size maps, such as
+ribbon worlds. Inside the band there are no resources, no water or other liquids, no cliffs, no trees or rocks
+and no enemy bases. Only the tile you choose. Space Age is supported but not required.
 
-## Settings (startup)
-| Setting | Default | Meaning |
+> **Status: 0.1.0, not yet verified in the real game.** The logic is covered by mock-engine tests (see
+> [Testing](#testing)), but nobody has run it in Factorio yet. Please report any problems as issues.
+
+## Why
+
+On a ribbon world the map edge is a hard wall. Resources, lakes, cliffs and nests that touch it make the
+border awkward to build along. This mod gives you a clean strip next to the edge, which is handy for rails,
+solar fields, defences or just a tidy border.
+
+## Installation
+
+Install from the in-game mod portal, or unzip `world-edge-dead-zone_0.1.0.zip` into your Factorio `mods`
+folder. The mod must be enabled **when the map is created**. Settings are startup settings, so changing them
+requires a restart.
+
+## Settings
+
+All settings are startup settings.
+
+| Setting | Default | Description |
 |---|---|---|
-| `world-edge-dead-zone-width` | 32 (0-512) | Zone width in tiles, inward from each finite edge. 0 disables the mod. |
-| `world-edge-dead-zone-tile` | `grass-1` | Fill tile: `grass-1`, `dirt-1`, `sand-1`, `concrete`. |
-| `world-edge-dead-zone-apply-to-width` | true | Also apply to left/right edges when map width is finite. Top/bottom is always used when height is finite. |
-| `world-edge-dead-zone-all-surfaces` | true | Apply to every surface; if false, Nauvis only. Space platforms are always skipped. |
+| Dead zone width (`world-edge-dead-zone-width`) | 32 (0-512) | Width of the zone in tiles, measured inward from each finite map edge. `0` disables the mod. |
+| Dead zone fill tile (`world-edge-dead-zone-tile`) | `grass-1` | Tile used to fill the zone: `grass-1`, `dirt-1`, `sand-1` or `concrete`. |
+| Also apply to left/right edges (`world-edge-dead-zone-apply-to-width`) | on | Also create zones at the left and right edges when the map width is finite. Top and bottom are always used when the height is finite. |
+| Apply to all surfaces (`world-edge-dead-zone-all-surfaces`) | on | Apply to every planet/surface. If off, only Nauvis is affected. Space platforms are always skipped. |
 
-The map is centred on 0,0; edges are at ±`map_gen_settings.height/2` (and `.width/2`). An axis with size 0 (infinite) is ignored.
-If a map is smaller than `2 * width + 32`, the zone is shrunk so at least 32 tiles remain in the middle
-(disabled on that axis if even that is impossible) and a warning is printed to chat on first load.
+## How it behaves
+
+- **Finite axes only.** The map is centred on 0,0, so the edges are at ±height/2 and ±width/2. An axis whose
+  size is 0 (infinite) gets no zone. On a fully infinite map the mod does nothing. This works for both
+  horizontal ribbons (finite height) and vertical ribbons (finite width, with the left/right setting on).
+- **Everything in the zone is replaced.** Water, deep water, lava, ammonia and every other tile become the
+  fill tile.
+- **Removed from the zone:** resources, cliffs, trees (and Space Age plants), rocks, fish, enemy spawners
+  and enemy worms, and decoratives. Entities are matched by type, so modded content of those types is covered.
+- **Player things are safe.** Player-force entities are never removed, and player-placed tiles are kept when
+  existing chunks are processed.
+- **Enemy expansion.** Bases that enemies try to found inside the zone are destroyed.
+- **Small maps.** If the map is smaller than `2 × width + 32`, the zone is shrunk so at least 32 tiles of
+  playable middle remain. If even that is impossible, that axis gets no zone. A warning is printed to chat
+  on first load.
+- **Void is never touched.** Only tiles inside the map are changed. For odd map sizes, edges are rounded
+  inward.
+- **Deterministic.** There is no randomness, so it is multiplayer-safe.
 
 ## How it works
-Everything is done at runtime:
-* `on_chunk_generated`: tiles in the zone are set to the fill tile (`correct_tiles = false`), then entities are
-  destroyed by *type* (`resource`, `cliff`, `tree`, `plant`, `simple-entity`, `fish`, plus enemy-force
-  `unit-spawner` and `turret`), and decoratives via `destroy_decoratives`. Tiles outside the map are never touched.
-* `on_init` / `on_configuration_changed`: already generated chunks overlapping the zone are processed once per
-  version/settings change (player-placed tiles are preserved; only natural tiles are replaced).
-* `on_surface_created`: new surfaces are handled; `on_biter_base_built`: enemy expansion inside the zone is destroyed.
-* No randomness is used; everything is deterministic and multiplayer-safe.
 
-### Why not data-stage noise expressions?
-The plan was to multiply a distance-to-edge mask into every autoplace expression. That is not possible cleanly:
-map width/height live in `map_gen_settings`, which is not readable in the data stage, and I found no noise
-variable exposing it in the vanilla data. Edge position can't be baked into the expressions, so the mod uses the
-runtime path for everything. Consequence: the engine still *generates* the content, and the mod removes it the same tick.
+Everything runs at runtime:
+
+- `on_chunk_generated`: each new chunk that overlaps a zone has its zone tiles set to the fill tile, then the
+  entity types above are destroyed with area filters, and decoratives are cleared.
+- `on_init` / `on_configuration_changed`: chunks that already exist are processed once per mod version or
+  settings change, so adding the mod to a fresh map covers the starting area.
+- `on_surface_created`: new surfaces are handled.
+- `on_biter_base_built`: enemy bases built inside a zone are removed.
+
+### Why no data-stage approach?
+
+Map width and height are only known at runtime through `map_gen_settings`. They can't be read in the data
+stage, so the edge position can't be baked into autoplace noise expressions. The engine therefore still
+generates the content, and the mod removes it as the chunk is created.
 
 ## Limitations
-* Enemy units already walking around in the zone are not removed (only bases/worms).
-* Retroactive processing covers chunks that exist when the mod is added/changed; it replaces natural tiles in the
-  zone (e.g. a lake touching the edge) and deletes the listed entity types there, but never player-force entities.
-* Odd map sizes: edges are rounded inward so void tiles are never modified.
-* Other mods' content that does not use the listed entity types (e.g. custom `unit` nests) isn't removed.
-* Large widths on small maps are clamped (see above).
-* Not yet tested in the real Factorio engine (see `tests/`).
 
-## Tests (`tests/`)
-* `run.py` / `harness.lua`: mock-engine tests of `control.lua` (`pip install lupa; python3 -I run.py`).
-* `map-gen-settings.json`: height 128, width 0, high resource/water/tree/enemy frequency. Create with
-  `factorio --create test --map-gen-settings tests/map-gen-settings.json`.
-* `verify-in-game.lua`: console script that force-generates the map and counts forbidden things in the zone (expect all zeros).
+- Enemy units already standing in the zone are not removed, only bases and worms.
+- Content from other mods that doesn't use the entity types above isn't removed.
+- Adding the mod to an existing save processes chunks that already exist, replacing natural tiles in the zone
+  and deleting the listed entity types there. Chunks already explored outside the zone are not touched.
+- Changing a surface's size with a script mid-game is not tracked.
+- A width that is too large for the map is clamped (see above), for example width 64 on a 128-tall map
+  becomes 48.
+
+## Testing
+
+- `tests/run.py` and `tests/harness.lua` run `control.lua` against a mock of the Factorio API
+  (`pip install lupa`, then `cd tests && python3 -I run.py`). Cases include height 128 with widths 32, 0 and 64,
+  odd sizes, finite width, and width-only maps.
+- `tests/map-gen-settings.json` is a height-128 map with high resource, water, tree and enemy frequency. Create a
+  test map with `factorio --create test --map-gen-settings tests/map-gen-settings.json`.
+- `tests/verify-in-game.lua` is a console script that force-generates the map and counts forbidden tiles and
+  entities in the zone. Every count should be 0.
+
+## Changelog
+
+See [`world-edge-dead-zone/changelog.txt`](world-edge-dead-zone/changelog.txt).
