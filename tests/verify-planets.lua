@@ -8,7 +8,7 @@ local report = {}
 for name, planet in pairs(game.planets) do
   if prototypes.space_location[name] and planet.prototype.surface_properties then
     local s = planet.surface or planet.create_surface()
-    if s and #{s.get_chunks()} == 0 or (s and s.map_gen_settings.height == H) then
+    if s and not s.is_chunk_generated({0, 0}) then
       local mgs = s.map_gen_settings
       mgs.height = H
       s.map_gen_settings = mgs
