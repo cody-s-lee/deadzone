@@ -9,7 +9,7 @@ fish, decoratives or enemy spawners/worms. Space Age is supported but not requir
 |---|---|---|
 | `world-edge-dead-zone-width` | 32 (0-512) | Zone width in tiles, inward from each finite edge. 0 disables the mod. |
 | `world-edge-dead-zone-tile` | `grass-1` | Fill tile: `grass-1`, `dirt-1`, `sand-1`, `concrete`. |
-| `world-edge-dead-zone-apply-to-width` | false | Also apply to left/right edges when map width is finite. Top/bottom is always used when height is finite. |
+| `world-edge-dead-zone-apply-to-width` | true | Also apply to left/right edges when map width is finite. Top/bottom is always used when height is finite. |
 | `world-edge-dead-zone-all-surfaces` | true | Apply to every surface; if false, Nauvis only. Space platforms are always skipped. |
 
 The map is centred on 0,0; edges are at ±`map_gen_settings.height/2` (and `.width/2`). An axis with size 0 (infinite) is ignored.

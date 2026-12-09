@@ -20,7 +20,7 @@ data:extend({
     type = "bool-setting",
     name = "world-edge-dead-zone-apply-to-width",
     setting_type = "startup",
-    default_value = false,
+    default_value = true,
     order = "c"
   },
   {
