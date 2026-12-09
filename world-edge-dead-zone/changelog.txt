@@ -1,0 +1,8 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.1.0
+Date: 2026-12-09
+  Features:
+    - Initial release.
+    - Keeps a band along finite map edges free of resources, liquids, cliffs, trees, rocks, fish, decoratives and enemy bases.
+    - Startup settings: dead zone width, fill tile, apply to left/right edges (default on), apply to all surfaces.
+    - Zone is clamped to leave at least 32 playable tiles in the middle of small maps.
