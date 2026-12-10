@@ -5,11 +5,15 @@
 local MIN_PLAYABLE = 32
 local CHUNK = 32
 local EDGE_MARGIN = 8
+-- Factorio reports an unlimited map dimension (0 in the map-gen settings) as 2000000.
+local INFINITE_SIZE = 2000000
 
 -- Entity types removed inside the zone. Neutral-force content:
 local NEUTRAL_TYPES = {"resource", "cliff", "tree", "plant", "simple-entity", "fish"}
 -- Enemy content (filtered to the enemy force so player turrets are never touched):
 local ENEMY_TYPES = {"unit-spawner", "turret"}
+
+local function finite(n) return n ~= nil and n > 0 and n < INFINITE_SIZE end
 
 local function setting(name) return settings.startup["world-edge-dead-zone-" .. name].value end
 
@@ -33,14 +37,14 @@ local function compute_zone(surface)
   local mgs = surface.map_gen_settings
   local zone, warnings = {}, {}
   -- Real map bounds (tile indices, inclusive) on each finite axis, used to never touch void tiles.
-  if mgs.width and mgs.width > 0 then
+  if finite(mgs.width) then
     zone.bx = {lo = math.ceil(-mgs.width / 2), hi = math.ceil(mgs.width / 2) - 1}
   end
-  if mgs.height and mgs.height > 0 then
+  if finite(mgs.height) then
     zone.by = {lo = math.ceil(-mgs.height / 2), hi = math.ceil(mgs.height / 2) - 1}
   end
   local function axis(key, label, extent)
-    if not extent or extent <= 0 then return end
+    if not finite(extent) then return end
     local w = width
     local max_w = math.floor((extent - MIN_PLAYABLE) / 2)
     if w > max_w then

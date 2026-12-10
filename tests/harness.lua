@@ -47,16 +47,17 @@ local function gen(cx,cy)
 end
 dofile(CONTROL)
 handlers.init()
-local R=function(extent) return extent>0 and (extent//64+3) or 6 end
+local INF=2000000 -- the engine reports an unlimited dimension as this
+local R=function(extent) return extent>0 and extent<INF and (extent//64+3) or 6 end
 for cy=-R(H),R(H)-1 do for cx=-R(WD),R(WD)-1 do
   gen(cx,cy); handlers.cg({surface=S,position={x=cx,y=cy}}) end end
 
 -- expected effective widths
-local function eff(ext) if ext<=0 or WS<=0 then return 0 end local m=(ext-32)//2; if WS>m then return math.max(m,0) end return WS end
+local function eff(ext) if ext<=0 or ext>=INF or WS<=0 then return 0 end local m=(ext-32)//2; if WS>m then return math.max(m,0) end return WS end
 local ey=eff(H); local ex=AX and eff(WD) or 0
 local function zone(x,y)
   if H>0 and ey>0 and (y<math.ceil(-H/2)+ey or y>math.ceil(H/2)-1-ey) then return true end
-  if AX and WD>0 and ex>0 and (x<math.ceil(-WD/2)+ex or x>math.ceil(WD/2)-1-ex) then return true end
+  if AX and WD>0 and WD<INF and ex>0 and (x<math.ceil(-WD/2)+ex or x>math.ceil(WD/2)-1-ex) then return true end
   return false end
 local zt,bad_t,keep_t,bad_keep=0,0,0,0
 for k,name in pairs(S.tiles) do

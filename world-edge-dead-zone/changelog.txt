@@ -8,3 +8,4 @@ Date: 2026-12-09
     - Zone is clamped to leave at least 32 playable tiles in the middle of small maps.
     - Targets Factorio 2.1.
     - Entities and decoratives that overlap the zone edge from the neighbouring chunk are removed too.
+    - An unlimited map dimension (reported by the game as 2000000) is treated as infinite and gets no zone.
