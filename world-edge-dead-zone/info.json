@@ -4,7 +4,7 @@
   "title": "World Edge Dead Zone",
   "author": "cody-s-lee",
   "homepage": "https://github.com/cody-s-lee/deadzone",
-  "factorio_version": "2.0",
+  "factorio_version": "2.1",
   "description": "Keeps a band of plain buildable land along the edges of finite-size maps (e.g. ribbon worlds): no resources, water, cliffs, trees, rocks or enemies.",
   "dependencies": [
     "base >= 2.0.0",

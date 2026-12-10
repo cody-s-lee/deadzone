@@ -8,7 +8,7 @@ s.request_to_generate_chunks({0, 0}, math.ceil(H / 64) + 4)
 s.force_generate_chunk_requests()
 local bad = {}
 local function count(label, n) bad[label] = (bad[label] or 0) + n end
-for _, band in pairs{{{-4096, -H / 2}, {4096, -H / 2 + w}}, {{-4096, H / 2 - w}, {4096, H / 2}}} do
+for _, band in pairs{{{-192, -H / 2}, {192, -H / 2 + w}}, {{-192, H / 2 - w}, {192, H / 2}}} do
   count("resource", s.count_entities_filtered{area = band, type = "resource"})
   count("cliff", s.count_entities_filtered{area = band, type = "cliff"})
   count("tree", s.count_entities_filtered{area = band, type = {"tree", "plant"}})

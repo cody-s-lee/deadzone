@@ -4,6 +4,7 @@
 
 local MIN_PLAYABLE = 32
 local CHUNK = 32
+local EDGE_MARGIN = 8
 
 -- Entity types removed inside the zone. Neutral-force content:
 local NEUTRAL_TYPES = {"resource", "cliff", "tree", "plant", "simple-entity", "fish"}
@@ -109,6 +110,11 @@ end
 -- retroactive = true: preserve player-placed tiles (they have a hidden tile underneath)
 local function process_area(surface, zone, l, t, r, b, retroactive)
   local fill = setting("tile")
+  -- Entities straddling the zone edge can be centred in the neighbouring chunk, which may be generated after
+  -- the zone chunk was cleaned. Clean the part of the zone within EDGE_MARGIN of this chunk too.
+  for _, rect in pairs(zone_rects(zone, l - EDGE_MARGIN, t - EDGE_MARGIN, r + EDGE_MARGIN, b + EDGE_MARGIN)) do
+    clean_entities(surface, rect)
+  end
   for _, rect in pairs(zone_rects(zone, l, t, r, b)) do
     local tiles, n = {}, 0
     for y = rect[2], rect[4] - 1 do
@@ -125,7 +131,6 @@ local function process_area(surface, zone, l, t, r, b, retroactive)
       end
     end
     if n > 0 then surface.set_tiles(tiles, false, false, false) end
-    clean_entities(surface, rect)
   end
 end
 
@@ -141,7 +146,7 @@ local function process_existing(surface)
   if not zone then return end
   for chunk in surface.get_chunks() do
     local l, t = chunk.x * CHUNK, chunk.y * CHUNK
-    if #zone_rects(zone, l, t, l + CHUNK, t + CHUNK) > 0 and surface.is_chunk_generated(chunk) then
+    if #zone_rects(zone, l - EDGE_MARGIN, t - EDGE_MARGIN, l + CHUNK + EDGE_MARGIN, t + CHUNK + EDGE_MARGIN) > 0 and surface.is_chunk_generated(chunk) then
       process_area(surface, zone, l, t, l + CHUNK, t + CHUNK, true)
     end
   end

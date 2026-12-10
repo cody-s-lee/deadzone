@@ -1,11 +1,8 @@
 # World Edge Dead Zone
 
-A Factorio 2.0 mod that keeps a band of plain, buildable land along the edges of finite-size maps, such as
+A Factorio 2.1 mod that keeps a band of plain, buildable land along the edges of finite-size maps, such as
 ribbon worlds. Inside the band there are no resources, no water or other liquids, no cliffs, no trees or rocks
 and no enemy bases. Only the tile you choose. Space Age is supported but not required.
-
-> **Status: 0.1.0, not yet verified in the real game.** The logic is covered by mock-engine tests (see
-> [Testing](#testing)), but nobody has run it in Factorio yet. Please report any problems as issues.
 
 ## Why
 
@@ -78,13 +75,22 @@ generates the content, and the mod removes it as the chunk is created.
 
 ## Testing
 
+Verified in Factorio 2.1.25 with Space Age (headless server driven over RCON, in an isolated mod directory).
+
 - `tests/run.py` and `tests/harness.lua` run `control.lua` against a mock of the Factorio API
   (`pip install lupa`, then `cd tests && python3 -I run.py`). Cases include height 128 with widths 32, 0 and 64,
   odd sizes, finite width, and width-only maps.
 - `tests/map-gen-settings.json` is a height-128 map with high resource, water, tree and enemy frequency. Create a
   test map with `factorio --create test --map-gen-settings tests/map-gen-settings.json`.
-- `tests/verify-in-game.lua` is a console script that force-generates the map and counts forbidden tiles and
-  entities in the zone. Every count should be 0.
+- `tests/verify-in-game.lua` (one-line console version: `verify-in-game-oneline.txt`) force-generates the map and
+  counts forbidden tiles and entities in the zone. Every count should be 0. With the width setting at 0 the mod does
+  nothing, so the same counts are large.
+- `tests/map-gen-vertical.json` is the same map as a vertical ribbon (width 128, height 0), checked with
+  `tests/verify-vertical.lua` (`verify-vertical-oneline.txt`).
+- `tests/verify-planets.lua` (`verify-planets-oneline.txt`) is the Space Age check: it generates a bounded area on every
+  planet and counts the same things per planet. It also lists the surfaces and whether each is a space platform.
+- The scripts only count a bounded area around the origin, because the engine reports ungenerated tiles as deep
+  water.
 
 ## Changelog
 
